@@ -1,0 +1,1585 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Přesné klikání myší – cvičení (4. třída)</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <style>
+      body {
+        background: radial-gradient(1200px 600px at 20% 0%, #e8f4ff 0%, rgba(232, 244, 255, 0) 60%),
+          radial-gradient(900px 500px at 90% 20%, #fff3e6 0%, rgba(255, 243, 230, 0) 55%),
+          linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+      }
+      .hero {
+        border: 1px solid rgba(13, 110, 253, 0.15);
+        background: rgba(255, 255, 255, 0.75);
+        backdrop-filter: blur(6px);
+      }
+      .step-pane {
+        display: none;
+      }
+      .step-pane.active {
+        display: block;
+      }
+      .star {
+        font-size: 1.25rem;
+        opacity: 0.25;
+        cursor: default;
+      }
+      .star.on {
+        opacity: 1;
+      }
+      .star.can-go {
+        cursor: pointer;
+      }
+      .blud-face {
+        flex-shrink: 0;
+        line-height: 0;
+      }
+      .blud-icon {
+        width: 2.1rem;
+        height: 2.6rem;
+        display: block;
+      }
+      .tip {
+        display: flex;
+        gap: 0.6rem;
+        align-items: flex-start;
+        border: 1px dashed rgba(13, 110, 253, 0.35);
+        background: rgba(13, 110, 253, 0.06);
+        border-radius: 1rem;
+        padding: 0.55rem 0.85rem;
+      }
+      .info-line {
+        font-variant-numeric: tabular-nums;
+      }
+      .arena {
+        position: relative;
+        height: 440px;
+        border-radius: 1rem;
+        overflow: hidden;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        background: linear-gradient(180deg, #d0ebff 0%, #f1f8ff 100%);
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+      }
+      .arena-msg {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.8);
+        font-size: 1.5rem;
+        font-weight: 700;
+        padding: 1rem;
+        z-index: 50;
+      }
+      .miss-mark {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        color: #e03131;
+        font-weight: 700;
+        pointer-events: none;
+        animation: fadeout 0.6s forwards;
+      }
+      @keyframes fadeout {
+        to {
+          opacity: 0;
+          transform: translate(-50%, -90%);
+        }
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-6px);
+        }
+        75% {
+          transform: translateX(6px);
+        }
+      }
+      .shake {
+        animation: shake 0.3s;
+      }
+
+      /* 1 balónky */
+      .balloon {
+        position: absolute;
+        cursor: pointer;
+        border-radius: 50% 50% 48% 48% / 55% 55% 45% 45%;
+        box-shadow: inset -6px -8px 0 rgba(0, 0, 0, 0.12), inset 6px 6px 0 rgba(255, 255, 255, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+      }
+      .balloon::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 2px;
+        height: 34px;
+        background: rgba(0, 0, 0, 0.3);
+      }
+      .balloon.popped {
+        background: transparent !important;
+        box-shadow: none;
+      }
+      .balloon.popped::after {
+        display: none;
+      }
+
+      /* 2 terč */
+      .target {
+        position: absolute;
+        border-radius: 50%;
+        cursor: crosshair;
+        background: radial-gradient(circle, #e03131 0 18%, #fff 18% 36%, #e03131 36% 54%, #fff 54% 72%, #e03131 72% 100%);
+        box-shadow: 0 0.3rem 0.8rem rgba(0, 0, 0, 0.2);
+        transition: left 0.15s, top 0.15s, width 0.15s, height 0.15s;
+      }
+
+      /* 3 plocha a složky */
+      .desktop {
+        background: linear-gradient(135deg, #1864ab 0%, #4dabf7 100%);
+      }
+      .desk-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 1rem 0.5rem;
+        padding: 1.25rem;
+      }
+      .desk-icon {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0.4rem 0.2rem;
+        border-radius: 0.5rem;
+        border: 1px solid transparent;
+        cursor: default;
+        color: #fff;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      }
+      .desk-icon:hover {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .desk-icon.sel {
+        background: rgba(255, 255, 255, 0.3);
+        border-color: rgba(255, 255, 255, 0.7);
+      }
+      .folder-ico {
+        font-size: 2.6rem;
+        line-height: 1;
+      }
+      .desk-name {
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-top: 0.2rem;
+      }
+      .win {
+        position: absolute;
+        width: 290px;
+        background: #fff;
+        border-radius: 0.5rem;
+        box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.35);
+        z-index: 20;
+        overflow: hidden;
+      }
+      .win-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #e9ecef;
+        padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .win-x {
+        width: 28px;
+        height: 24px;
+        border: none;
+        border-radius: 0.25rem;
+        background: transparent;
+        font-size: 0.85rem;
+        line-height: 1;
+      }
+      .win-x:hover {
+        background: #e03131;
+        color: #fff;
+      }
+      .win-body {
+        padding: 1rem;
+        text-align: center;
+      }
+
+      /* 4 pravé tlačítko */
+      .pet {
+        position: absolute;
+        font-size: 3.6rem;
+        line-height: 1;
+        cursor: pointer;
+        text-align: center;
+      }
+      .pet-name {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #495057;
+      }
+      .pet-bubble {
+        position: absolute;
+        left: 50%;
+        top: -1.6rem;
+        transform: translateX(-50%);
+        font-size: 1.8rem;
+        animation: fadeout 1.2s forwards;
+        pointer-events: none;
+      }
+      .ctx-menu {
+        position: absolute;
+        z-index: 30;
+        background: #fff;
+        border: 1px solid rgba(0, 0, 0, 0.15);
+        border-radius: 0.4rem;
+        box-shadow: 0 0.5rem 1.2rem rgba(0, 0, 0, 0.2);
+        padding: 0.25rem 0;
+        min-width: 10rem;
+      }
+      .ctx-menu button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: none;
+        background: transparent;
+        padding: 0.3rem 0.9rem;
+        font-size: 0.95rem;
+      }
+      .ctx-menu button:hover {
+        background: #d0ebff;
+      }
+
+      /* 5 přetahování */
+      .room {
+        background: linear-gradient(180deg, #fff9db 0%, #fff3bf 60%, #ffe8cc 100%);
+      }
+      .drag-item {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        font-size: 2.4rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+        touch-action: none;
+        border-radius: 0.6rem;
+        z-index: 5;
+      }
+      .drag-item:hover {
+        background: rgba(255, 255, 255, 0.6);
+      }
+      .drag-item.dragging {
+        cursor: grabbing;
+        z-index: 40;
+        transform: scale(1.15);
+        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3));
+      }
+      .drag-item.back {
+        transition: left 0.3s, top 0.3s;
+      }
+      .zones {
+        position: absolute;
+        left: 0.75rem;
+        right: 0.75rem;
+        bottom: 0.75rem;
+        height: 165px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+      }
+      .zone {
+        border: 3px dashed rgba(0, 0, 0, 0.2);
+        border-radius: 1rem;
+        background: rgba(255, 255, 255, 0.7);
+        padding: 0.4rem;
+        text-align: center;
+      }
+      .zone-title {
+        font-weight: 700;
+        font-size: 0.95rem;
+      }
+      .zone-items {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.2rem;
+        font-size: 1.6rem;
+        min-height: 2rem;
+      }
+
+      /* 6 bludiště */
+      .maze-wrap {
+        max-width: 800px;
+        margin: 0 auto;
+        border-radius: 1rem;
+        overflow: hidden;
+        border: 3px solid transparent;
+      }
+      .maze-wrap.bad {
+        border-color: #e03131;
+      }
+      .maze-wrap canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        touch-action: none;
+      }
+
+      /* 7 spoj tečky */
+      .dots-svg {
+        display: block;
+        width: 100%;
+        max-width: 440px;
+        margin: 0 auto;
+        background: #fff;
+        border-radius: 1rem;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+      }
+      .dot {
+        fill: #343a40;
+        cursor: pointer;
+      }
+      .dot:hover {
+        fill: #1c7ed6;
+      }
+      .dot.done {
+        fill: #2f9e44;
+      }
+      .dot.wrong {
+        fill: #e03131;
+      }
+      .dot-num {
+        font-size: 17px;
+        font-weight: 700;
+        fill: #495057;
+        pointer-events: none;
+      }
+
+      /* 8 soutěž */
+      .race-timer {
+        font-variant-numeric: tabular-nums;
+        font-size: 2rem;
+        font-weight: 700;
+      }
+      .catch {
+        position: absolute;
+        cursor: pointer;
+        animation: popin 0.15s ease-out;
+      }
+      .catch .blud-icon {
+        width: 100%;
+        height: 100%;
+      }
+      .bee {
+        position: absolute;
+        cursor: pointer;
+        font-size: 2.6rem;
+        line-height: 1;
+        animation: popin 0.15s ease-out;
+      }
+      @keyframes popin {
+        from {
+          transform: scale(0.3);
+        }
+        to {
+          transform: scale(1);
+        }
+      }
+      .grass {
+        background: linear-gradient(180deg, #e7f5ff 0%, #d3f9d8 70%, #b2f2bb 100%);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container py-4 py-md-5">
+      <div class="hero rounded-4 p-4 p-md-5 shadow-sm mb-4">
+        <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+          <a class="btn btn-outline-secondary" href="../home.html" aria-label="Zpět">
+            <span class="d-inline-flex align-items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 1-.5.5H3.707l3.147 3.146a.5.5 0 0 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L3.707 7.5H14.5A.5.5 0 0 1 15 8z"/>
+              </svg>
+              <span>Zpět</span>
+            </span>
+          </a>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-outline-warning btn-sm" id="restartProgress">Začít znovu</button>
+            <span class="badge text-bg-warning px-3 py-2">4. třída</span>
+          </div>
+        </div>
+
+        <h1 class="display-6 fw-bold mb-2">Přesné klikání myší</h1>
+        <p class="lead mb-0">
+          Trénuj s <strong>Bludišťákem</strong> klikání, dvojklik, pravé tlačítko, přetahování a jemný pohyb myší.
+        </p>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+          <div id="stars" class="d-flex gap-1 flex-wrap" aria-label="Hvězdy"></div>
+          <span class="badge text-bg-light border px-3 py-2" id="stepLabel">Krok 1 / 8</span>
+        </div>
+      </div>
+
+      <!-- 1 balónky -->
+      <section class="step-pane active" id="step1">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">1) Praskej balónky</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>Najeď myší na balónek a klikni <strong>levým tlačítkem</strong>. Balónky se postupně zmenšují a zrychlují!</div>
+            </div>
+            <div class="fw-semibold info-line mb-2" id="info1"></div>
+            <div class="arena mb-3" id="arena1"></div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary" data-replay="1">Hrát znovu</button>
+              <button type="button" class="btn btn-primary btn-lg" id="next1" disabled>Další → terč</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 terč -->
+      <section class="step-pane" id="step2">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">2) Zmenšující se terč</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>Klikni na terč. Po každém zásahu skočí jinam a <strong>zmenší se</strong>. Miř pečlivě – každé kliknutí vedle se počítá.</div>
+            </div>
+            <div class="fw-semibold info-line mb-2" id="info2"></div>
+            <div class="arena mb-3" id="arena2"></div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary" data-replay="2">Hrát znovu</button>
+              <button type="button" class="btn btn-primary btn-lg" id="next2" disabled>Další → dvojklik</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 dvojklik -->
+      <section class="step-pane" id="step3">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">3) Dvojklik – otevři složku</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                <strong>Jedno kliknutí</strong> složku jen označí. <strong>Dvojklik</strong> (dvakrát rychle za sebou) ji otevře.
+                Otevřené okno pak zavři malým křížkem <strong>✕</strong> vpravo nahoře.
+              </div>
+            </div>
+            <div class="fw-semibold fs-5 mb-2" id="task3"></div>
+            <div class="arena desktop mb-3" id="arena3"></div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary" data-replay="3">Hrát znovu</button>
+              <button type="button" class="btn btn-primary btn-lg" id="next3" disabled>Další → pravé tlačítko</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 pravé tlačítko -->
+      <section class="step-pane" id="step4">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">4) Pravé tlačítko – postarej se o zvířátka</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Klikni na zvířátko <strong>pravým tlačítkem</strong> myši. Otevře se nabídka (menu) – v ní vyber správnou činnost
+                <strong>levým</strong> tlačítkem.
+              </div>
+            </div>
+            <div class="fw-semibold fs-5 mb-1" id="task4"></div>
+            <div class="small mb-2" id="msg4">&nbsp;</div>
+            <div class="arena grass mb-3" id="arena4"></div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary" data-replay="4">Hrát znovu</button>
+              <button type="button" class="btn btn-primary btn-lg" id="next4" disabled>Další → přetahování</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 přetahování -->
+      <section class="step-pane" id="step5">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">5) Ukliď pokoj – přetahování</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Najeď na věc, <strong>stiskni a drž</strong> levé tlačítko, přesuň věc na správné místo a tlačítko <strong>pusť</strong>.
+                Hračky do krabice, oblečení do skříně, knížky do knihovny.
+              </div>
+            </div>
+            <div class="fw-semibold info-line mb-2" id="info5"></div>
+            <div class="arena room mb-3" id="arena5"></div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary" data-replay="5">Hrát znovu</button>
+              <button type="button" class="btn btn-primary btn-lg" id="next5" disabled>Další → bludiště</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 bludiště -->
+      <section class="step-pane" id="step6">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">6) Most přes řeku – jemný pohyb</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Klikni na zelený <strong>START</strong> a pak (bez držení tlačítka) pomalu veď myš po mostě až k cíli 🏁.
+                Když sjedeš do vody, musíš znovu na start. Každá úroveň má užší most.
+              </div>
+            </div>
+            <div class="fw-semibold mb-2" id="info6"></div>
+            <div class="maze-wrap mb-3" id="mazeWrap">
+              <canvas id="maze" width="800" height="420"></canvas>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-success" id="mazeNext" style="display: none">Další úroveň</button>
+              <button type="button" class="btn btn-outline-secondary" data-replay="6">Hrát znovu</button>
+              <button type="button" class="btn btn-primary btn-lg" id="next6" disabled>Další → spoj tečky</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 spoj tečky -->
+      <section class="step-pane" id="step7">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">7) Spoj tečky</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>Klikej na tečky <strong>podle čísel</strong>: 1, 2, 3… Tečky jsou malé – miř přesně. Co se objeví?</div>
+            </div>
+            <div class="fw-semibold mb-2" id="info7"></div>
+            <svg class="dots-svg mb-3" id="dots" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-success" id="dotsNext" style="display: none">Další obrázek</button>
+              <button type="button" class="btn btn-outline-secondary" data-replay="7">Hrát znovu</button>
+              <button type="button" class="btn btn-primary btn-lg" id="next7" disabled>Další → soutěž</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8 soutěž -->
+      <section class="step-pane" id="step8">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">8) Soutěž – chyť Bludišťáka (45 s)</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Klikni na Bludišťáka dřív, než uteče: <strong>+1 bod</strong>. Pozor na včelu 🐝: <strong>−2 body</strong>.
+                Kliknutí do prázdna: <strong>−1 bod</strong>. Čím víc bodů, tím je Bludišťák menší a rychlejší!
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-4 align-items-center mb-3">
+              <div>
+                <div class="small text-body-secondary">Čas</div>
+                <div class="race-timer" id="raceTime">45</div>
+              </div>
+              <div>
+                <div class="small text-body-secondary">Body</div>
+                <div class="race-timer text-primary" id="raceScore">0</div>
+              </div>
+              <div>
+                <div class="small text-body-secondary">Nejlepší</div>
+                <div class="race-timer text-success" id="raceBest">–</div>
+              </div>
+              <button type="button" class="btn btn-success btn-lg" id="raceStart">Start</button>
+            </div>
+            <div class="arena grass mb-3" id="arena8"></div>
+            <div class="fw-semibold" id="raceEnd"></div>
+            <div id="finishBox" class="alert alert-success mt-4 d-none" role="status">
+              <h3 class="h5 fw-bold mb-2">Hotovo – jsi mistr myši! 🖱️</h3>
+              <p class="mb-0">Zvládl(a) jsi klikání, dvojklik, pravé tlačítko, přetahování i jemný pohyb. Soutěž si můžeš zahrát znovu a překonat svůj rekord.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="../progress.js"></script>
+    <script>
+      const PROGRESS_ID = "4/mys";
+      const TOTAL = 8;
+      const BLUD_SVG =
+        '<svg class="blud-icon" viewBox="0 0 48 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<rect x="10" y="14" width="28" height="46" rx="12" fill="#FB8C00"/>' +
+        '<rect x="14" y="2" width="7" height="16" rx="3.5" fill="#FB8C00"/>' +
+        '<rect x="27" y="2" width="7" height="16" rx="3.5" fill="#FB8C00"/>' +
+        '<circle cx="19" cy="28" r="5" fill="#fff"/><circle cx="29" cy="28" r="5" fill="#fff"/>' +
+        '<circle cx="19" cy="28" r="2.2" fill="#1a1a1a"/><circle cx="29" cy="28" r="2.2" fill="#1a1a1a"/>' +
+        '<path d="M18 38 Q24 44 30 38" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round"/>' +
+        "</svg>";
+
+      const $ = (id) => document.getElementById(id);
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const randi = (a, b) => Math.floor(rand(a, b + 1));
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      document.querySelectorAll("[data-blud]").forEach((el) => (el.innerHTML = BLUD_SVG));
+
+      // ---------- kroky, hvězdy, postup ----------
+      const stepInit = {};
+      const stepStop = {};
+      let current = 1;
+
+      const isDone = (n) => InfProgress.get(PROGRESS_ID).steps.includes(n);
+
+      const starsEl = $("stars");
+      for (let i = 1; i <= TOTAL; i++) {
+        const s = document.createElement("span");
+        s.className = "star";
+        s.dataset.step = String(i);
+        s.title = "Krok " + i;
+        s.textContent = "⭐";
+        s.addEventListener("click", () => {
+          if (s.classList.contains("can-go")) setStep(i);
+        });
+        starsEl.appendChild(s);
+      }
+      function updateStars() {
+        const next = InfProgress.nextStep(PROGRESS_ID, TOTAL);
+        starsEl.querySelectorAll(".star").forEach((el) => {
+          const n = Number(el.dataset.step);
+          el.classList.toggle("on", isDone(n));
+          el.classList.toggle("can-go", isDone(n) || n === next);
+        });
+      }
+
+      function setStep(n) {
+        Object.values(stepStop).forEach((f) => f());
+        current = n;
+        document.querySelectorAll(".step-pane").forEach((el) => el.classList.toggle("active", el.id === "step" + n));
+        $("stepLabel").textContent = "Krok " + n + " / " + TOTAL;
+        const nb = $("next" + n);
+        if (nb) nb.disabled = !isDone(n);
+        if (stepInit[n]) stepInit[n]();
+      }
+
+      function stepDone(n) {
+        InfProgress.completeStep(PROGRESS_ID, n, TOTAL);
+        updateStars();
+        const nb = $("next" + n);
+        if (nb) nb.disabled = false;
+      }
+
+      for (let n = 1; n < TOTAL; n++) {
+        $("next" + n).addEventListener("click", () => {
+          setStep(n + 1);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
+      document.querySelectorAll("[data-replay]").forEach((b) =>
+        b.addEventListener("click", () => setStep(Number(b.dataset.replay)))
+      );
+
+      $("restartProgress").addEventListener("click", () => {
+        if (confirm("Opravdu začít cvičení znovu od začátku? Uložený postup se smaže.")) {
+          InfProgress.reset(PROGRESS_ID);
+          location.reload();
+        }
+      });
+
+      function showMsg(arena, html) {
+        const m = document.createElement("div");
+        m.className = "arena-msg";
+        m.innerHTML = html;
+        arena.appendChild(m);
+      }
+      function missMark(arena, e) {
+        const r = arena.getBoundingClientRect();
+        const m = document.createElement("div");
+        m.className = "miss-mark";
+        m.textContent = "✖";
+        m.style.left = e.clientX - r.left + "px";
+        m.style.top = e.clientY - r.top + "px";
+        arena.appendChild(m);
+        setTimeout(() => m.remove(), 600);
+      }
+      function shakeEl(el) {
+        el.classList.remove("shake");
+        void el.offsetWidth;
+        el.classList.add("shake");
+      }
+
+      // ---------- 1) balónky ----------
+      const B = { popped: 0, need: 15, timer: null, on: false };
+      const COLORS = ["#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c", "#4dabf7", "#9775fa", "#f783ac"];
+      function upd1() {
+        $("info1").textContent = "Prasknuto: " + B.popped + " / " + B.need;
+      }
+      function spawnBalloon() {
+        const a = $("arena1");
+        const W = a.clientWidth;
+        const H = a.clientHeight;
+        const size = Math.max(38, 74 - B.popped * 2.5);
+        const b = document.createElement("div");
+        b.className = "balloon";
+        b.style.width = size + "px";
+        b.style.height = Math.round(size * 1.2) + "px";
+        b.style.left = randi(8, Math.max(8, W - size - 8)) + "px";
+        b.style.top = H + "px";
+        b.style.background = COLORS[randi(0, COLORS.length - 1)];
+        a.appendChild(b);
+        const dist = H + size * 1.2 + 50;
+        const anim = b.animate([{ transform: "translateY(0)" }, { transform: "translateY(" + -dist + "px)" }], {
+          duration: randi(5500, 8000) - B.popped * 130,
+          easing: "linear",
+          fill: "forwards",
+        });
+        anim.onfinish = () => b.remove();
+        b.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          if (!B.on || b.classList.contains("popped")) return;
+          anim.pause();
+          b.classList.add("popped");
+          b.textContent = "💥";
+          setTimeout(() => b.remove(), 300);
+          B.popped++;
+          upd1();
+          if (B.popped >= B.need) {
+            stepStop[1]();
+            setTimeout(() => {
+              a.querySelectorAll(".balloon").forEach((x) => x.remove());
+              showMsg(a, "🎉 Všechny balónky prasknuté!<div class='fs-6 fw-normal mt-2'>Klikni na „Další“.</div>");
+            }, 350);
+            stepDone(1);
+          }
+        });
+      }
+      stepInit[1] = () => {
+        $("arena1").innerHTML = "";
+        B.popped = 0;
+        B.on = true;
+        upd1();
+        spawnBalloon();
+        B.timer = setInterval(spawnBalloon, 850);
+      };
+      stepStop[1] = () => {
+        B.on = false;
+        clearInterval(B.timer);
+        B.timer = null;
+      };
+
+      // ---------- 2) terč ----------
+      const T = { hits: 0, miss: 0, need: 12, on: false };
+      function upd2() {
+        $("info2").textContent = "Zásahy: " + T.hits + " / " + T.need + "   ·   Vedle: " + T.miss;
+      }
+      function placeTarget() {
+        const a = $("arena2");
+        const t = $("target2");
+        const size = 90 - T.hits * 6;
+        t.style.width = size + "px";
+        t.style.height = size + "px";
+        t.style.left = randi(10, a.clientWidth - size - 10) + "px";
+        t.style.top = randi(10, a.clientHeight - size - 10) + "px";
+      }
+      $("arena2").addEventListener("pointerdown", (e) => {
+        if (!T.on || current !== 2) return;
+        if (e.target.closest(".target")) return;
+        T.miss++;
+        missMark($("arena2"), e);
+        upd2();
+      });
+      stepInit[2] = () => {
+        const a = $("arena2");
+        a.innerHTML = "";
+        T.hits = 0;
+        T.miss = 0;
+        T.on = true;
+        const t = document.createElement("div");
+        t.className = "target";
+        t.id = "target2";
+        t.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          if (!T.on) return;
+          T.hits++;
+          upd2();
+          if (T.hits >= T.need) {
+            T.on = false;
+            t.remove();
+            const acc = Math.round((T.hits / (T.hits + T.miss)) * 100);
+            showMsg(
+              a,
+              "🎯 Hotovo! Přesnost " +
+                acc +
+                " %" +
+                "<div class='fs-6 fw-normal mt-2'>" +
+                (acc >= 80 ? "Výborná muška!" : "Zkus to klidně znovu a miř pečlivěji.") +
+                "</div>"
+            );
+            stepDone(2);
+          } else placeTarget();
+        });
+        a.appendChild(t);
+        placeTarget();
+        upd2();
+      };
+      stepStop[2] = () => {
+        T.on = false;
+      };
+
+      // ---------- 3) dvojklik ----------
+      const FOLDERS = [
+        ["Zvířata", "🐶"],
+        ["Hudba", "🎵"],
+        ["Hry", "🎮"],
+        ["Fotky", "📷"],
+        ["Úkoly", "📝"],
+        ["Sport", "⚽"],
+        ["Jídlo", "🍕"],
+        ["Vesmír", "🚀"],
+        ["Auta", "🚗"],
+        ["Kreslení", "🎨"],
+        ["Knihy", "📚"],
+        ["Počasí", "⛅"],
+      ];
+      const F = { tasks: [], idx: 0, open: false, need: 8 };
+      function upd3() {
+        if (F.idx >= F.need) {
+          $("task3").textContent = "Všechny složky otevřené! 🎉";
+          return;
+        }
+        $("task3").innerHTML =
+          "Úkol " + (F.idx + 1) + " / " + F.need + ": Otevři složku <strong>„" + F.tasks[F.idx][0] + "“</strong>";
+      }
+      function renderFolders() {
+        const a = $("arena3");
+        a.innerHTML = "";
+        const grid = document.createElement("div");
+        grid.className = "desk-grid";
+        shuffle(FOLDERS).forEach(([name, emo]) => {
+          const d = document.createElement("div");
+          d.className = "desk-icon";
+          d.innerHTML = '<div class="folder-ico">📁</div><div class="desk-name">' + name + "</div>";
+          d.addEventListener("click", () => {
+            if (F.open) return;
+            grid.querySelectorAll(".desk-icon").forEach((x) => x.classList.remove("sel"));
+            d.classList.add("sel");
+          });
+          d.addEventListener("dblclick", () => {
+            if (!F.open) openWin(name, emo);
+          });
+          grid.appendChild(d);
+        });
+        a.appendChild(grid);
+      }
+      function openWin(name, emo) {
+        const a = $("arena3");
+        const target = F.tasks[F.idx][0];
+        const ok = name === target;
+        F.open = true;
+        const w = document.createElement("div");
+        w.className = "win";
+        w.innerHTML =
+          '<div class="win-bar"><span>📁 ' +
+          name +
+          '</span><button type="button" class="win-x" aria-label="Zavřít">✕</button></div>' +
+          '<div class="win-body"><div class="display-4">' +
+          emo +
+          '</div><div class="fw-semibold mt-2 ' +
+          (ok ? "text-success" : "text-danger") +
+          '">' +
+          (ok ? "Správná složka! 👍" : "Tohle je jiná složka. Hledáme: " + target) +
+          '</div><div class="small text-body-secondary mt-1">Zavři okno křížkem ✕ vpravo nahoře.</div></div>';
+        w.style.left = randi(10, Math.max(10, a.clientWidth - 300)) + "px";
+        w.style.top = randi(10, Math.max(10, a.clientHeight - 230)) + "px";
+        w.querySelector(".win-x").addEventListener("click", () => {
+          w.remove();
+          F.open = false;
+          if (!ok) return;
+          F.idx++;
+          upd3();
+          if (F.idx >= F.need) {
+            showMsg(a, "📂 Výborně! Dvojklik ovládáš.");
+            stepDone(3);
+          } else renderFolders();
+        });
+        a.appendChild(w);
+      }
+      stepInit[3] = () => {
+        F.tasks = shuffle(FOLDERS).slice(0, F.need);
+        F.idx = 0;
+        F.open = false;
+        renderFolders();
+        upd3();
+      };
+
+      // ---------- 4) pravé tlačítko ----------
+      const PETS = [
+        { id: "cat", name: "kočka", acc: "kočku", emo: "🐱" },
+        { id: "dog", name: "pes", acc: "psa", emo: "🐶" },
+        { id: "rabbit", name: "králík", acc: "králíka", emo: "🐰" },
+        { id: "fish", name: "rybička", acc: "rybičku", emo: "🐟" },
+        { id: "turtle", name: "želva", acc: "želvu", emo: "🐢" },
+        { id: "bird", name: "ptáček", acc: "ptáčka", emo: "🐦" },
+      ];
+      const ACTIONS = [
+        { name: "Nakrmit", emo: "🍖" },
+        { name: "Pohladit", emo: "💕" },
+        { name: "Vyfotit", emo: "📷" },
+        { name: "Uspat", emo: "💤" },
+        { name: "Umýt", emo: "🫧" },
+      ];
+      const R = { tasks: [], idx: 0, need: 8, menu: null, on: false };
+      function upd4() {
+        if (R.idx >= R.need) {
+          $("task4").textContent = "Všechna zvířátka jsou spokojená! 🎉";
+          return;
+        }
+        const t = R.tasks[R.idx];
+        $("task4").innerHTML =
+          "Úkol " +
+          (R.idx + 1) +
+          " / " +
+          R.need +
+          ": " +
+          t.pet.emo +
+          " <strong>" +
+          t.action.name +
+          "</strong> " +
+          t.pet.acc +
+          ".";
+      }
+      function msg4(text, cls) {
+        const m = $("msg4");
+        m.className = "small fw-semibold " + (cls || "");
+        m.textContent = text;
+      }
+      function closeMenu() {
+        if (R.menu) R.menu.remove();
+        R.menu = null;
+      }
+      function openMenu(pet, petEl, e) {
+        closeMenu();
+        const a = $("arena4");
+        const r = a.getBoundingClientRect();
+        const m = document.createElement("div");
+        m.className = "ctx-menu";
+        shuffle(ACTIONS).forEach((act) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = act.emo + "  " + act.name;
+          b.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            closeMenu();
+            chooseAction(pet, petEl, act);
+          });
+          m.appendChild(b);
+        });
+        a.appendChild(m);
+        let x = e.clientX - r.left;
+        let y = e.clientY - r.top;
+        if (x + m.offsetWidth > a.clientWidth) x = a.clientWidth - m.offsetWidth - 4;
+        if (y + m.offsetHeight > a.clientHeight) y = a.clientHeight - m.offsetHeight - 4;
+        m.style.left = x + "px";
+        m.style.top = y + "px";
+        R.menu = m;
+      }
+      function chooseAction(pet, petEl, act) {
+        if (!R.on) return;
+        const t = R.tasks[R.idx];
+        const bub = document.createElement("div");
+        bub.className = "pet-bubble";
+        bub.textContent = act.emo;
+        petEl.appendChild(bub);
+        setTimeout(() => bub.remove(), 1200);
+        if (pet.id === t.pet.id && act.name === t.action.name) {
+          msg4("Správně! 👍", "text-success");
+          R.idx++;
+          upd4();
+          if (R.idx >= R.need) {
+            R.on = false;
+            setTimeout(() => showMsg($("arena4"), "🐾 Výborně! Pravé tlačítko ovládáš."), 700);
+            stepDone(4);
+          }
+        } else {
+          msg4(
+            "Ups! Tohle nebyl úkol. Máš " + t.action.name.toLowerCase() + " " + t.pet.acc + ".",
+            "text-danger"
+          );
+        }
+      }
+      stepInit[4] = () => {
+        const a = $("arena4");
+        a.innerHTML = "";
+        closeMenu();
+        R.idx = 0;
+        R.on = true;
+        R.tasks = [];
+        let prev = null;
+        while (R.tasks.length < R.need) {
+          const pet = PETS[randi(0, PETS.length - 1)];
+          if (pet === prev) continue;
+          R.tasks.push({ pet, action: ACTIONS[randi(0, ACTIONS.length - 1)] });
+          prev = pet;
+        }
+        const W = a.clientWidth;
+        const H = a.clientHeight;
+        shuffle(PETS).forEach((pet, i) => {
+          const col = i % 3;
+          const row = Math.floor(i / 3);
+          const el = document.createElement("div");
+          el.className = "pet";
+          el.innerHTML = pet.emo + '<span class="pet-name">' + pet.name + "</span>";
+          el.style.left = (W / 3) * col + W / 6 - 40 + randi(-30, 30) + "px";
+          el.style.top = (H / 2) * row + H / 4 - 50 + randi(-25, 25) + "px";
+          el.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (R.on) openMenu(pet, el, e);
+          });
+          el.addEventListener("click", () => {
+            if (!R.on) return;
+            closeMenu();
+            msg4("To bylo levé tlačítko. Zkus kliknout PRAVÝM tlačítkem. 🖱️", "text-warning");
+          });
+          a.appendChild(el);
+        });
+        msg4(" ");
+        upd4();
+      };
+      stepStop[4] = closeMenu;
+      $("arena4").addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        closeMenu();
+      });
+      $("arena4").addEventListener("pointerdown", (e) => {
+        if (R.menu && !e.target.closest(".ctx-menu")) closeMenu();
+      });
+
+      // ---------- 5) přetahování ----------
+      const ZONES = [
+        { id: "toys", name: "📦 Krabice na hračky" },
+        { id: "clothes", name: "🚪 Skříň na oblečení" },
+        { id: "books", name: "📚 Knihovna" },
+      ];
+      const ITEMS = [
+        ["🧸", "toys"],
+        ["⚽", "toys"],
+        ["🎲", "toys"],
+        ["🚗", "toys"],
+        ["👕", "clothes"],
+        ["👖", "clothes"],
+        ["🧦", "clothes"],
+        ["🧢", "clothes"],
+        ["📕", "books"],
+        ["📘", "books"],
+        ["📗", "books"],
+        ["📒", "books"],
+      ];
+      const D = { placed: 0, wrong: 0, drag: null };
+      function upd5() {
+        $("info5").textContent = "Uklizeno: " + D.placed + " / " + ITEMS.length + "   ·   Špatně: " + D.wrong;
+      }
+      stepInit[5] = () => {
+        const a = $("arena5");
+        a.innerHTML = "";
+        D.placed = 0;
+        D.wrong = 0;
+        D.drag = null;
+        const zones = document.createElement("div");
+        zones.className = "zones";
+        ZONES.forEach((z) => {
+          const el = document.createElement("div");
+          el.className = "zone";
+          el.dataset.zone = z.id;
+          el.innerHTML = '<div class="zone-title">' + z.name + '</div><div class="zone-items"></div>';
+          zones.appendChild(el);
+        });
+        a.appendChild(zones);
+        const W = a.clientWidth;
+        const cols = 6;
+        const cellW = (W - 40) / cols;
+        shuffle(ITEMS).forEach(([emo, zone], i) => {
+          const it = document.createElement("div");
+          it.className = "drag-item";
+          it.textContent = emo;
+          it.dataset.zone = zone;
+          const x = 20 + (i % cols) * cellW + cellW / 2 - 30 + randi(-12, 12);
+          const y = 25 + Math.floor(i / cols) * 110 + randi(-12, 12);
+          it.style.left = x + "px";
+          it.style.top = y + "px";
+          it.dataset.x = x;
+          it.dataset.y = y;
+          it.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            it.setPointerCapture(e.pointerId);
+            it.classList.remove("back");
+            it.classList.add("dragging");
+            D.drag = { it, sx: e.clientX, sy: e.clientY, ox: parseFloat(it.style.left), oy: parseFloat(it.style.top) };
+          });
+          it.addEventListener("pointermove", (e) => {
+            if (!D.drag || D.drag.it !== it) return;
+            it.style.left = D.drag.ox + e.clientX - D.drag.sx + "px";
+            it.style.top = D.drag.oy + e.clientY - D.drag.sy + "px";
+          });
+          const drop = (e) => {
+            if (!D.drag || D.drag.it !== it) return;
+            D.drag = null;
+            it.classList.remove("dragging");
+            it.style.visibility = "hidden";
+            const under = document.elementFromPoint(e.clientX, e.clientY);
+            it.style.visibility = "";
+            const z = under && under.closest(".zone");
+            if (z && z.dataset.zone === it.dataset.zone) {
+              const s = document.createElement("span");
+              s.textContent = it.textContent;
+              z.querySelector(".zone-items").appendChild(s);
+              it.remove();
+              D.placed++;
+              upd5();
+              if (D.placed >= ITEMS.length) {
+                showMsg(a, "🧹 Pokoj je uklizený! Výborně.");
+                stepDone(5);
+              }
+              return;
+            }
+            if (z) {
+              D.wrong++;
+              upd5();
+              shakeEl(z);
+            }
+            it.classList.add("back");
+            it.style.left = it.dataset.x + "px";
+            it.style.top = it.dataset.y + "px";
+          };
+          it.addEventListener("pointerup", drop);
+          it.addEventListener("pointercancel", drop);
+          a.appendChild(it);
+        });
+        upd5();
+      };
+
+      // ---------- 6) bludiště / most ----------
+      const LEVELS = [
+        { w: 64, pts: [[50, 210], [260, 210], [260, 80], [520, 80], [520, 330], [750, 330]] },
+        { w: 46, pts: [[50, 70], [210, 70], [210, 350], [390, 350], [390, 110], [570, 110], [570, 300], [750, 300]] },
+        { w: 34, pts: [[50, 360], [150, 80], [250, 360], [350, 80], [450, 360], [550, 80], [650, 360], [750, 210]] },
+      ];
+      const M = { lvl: 0, mode: "idle", trail: [] };
+      const canvas = $("maze");
+      const ctx = canvas.getContext("2d");
+      function distSeg(p, a, b) {
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const l2 = dx * dx + dy * dy;
+        let t = l2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+      }
+      function distPath(p, pts) {
+        let d = Infinity;
+        for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, distSeg(p, pts[i], pts[i + 1]));
+        return d;
+      }
+      function drawMaze() {
+        const L = LEVELS[M.lvl];
+        ctx.fillStyle = "#4dabf7";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.lineWidth = 2;
+        for (let y = 20; y < canvas.height; y += 40) {
+          ctx.beginPath();
+          for (let x = 0; x <= canvas.width; x += 20) ctx.lineTo(x, y + Math.sin(x / 20 + y) * 4);
+          ctx.stroke();
+        }
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        L.pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+        ctx.strokeStyle = "#8d5524";
+        ctx.lineWidth = L.w + 6;
+        ctx.stroke();
+        ctx.strokeStyle = "#e9c46a";
+        ctx.lineWidth = L.w;
+        ctx.stroke();
+        const s = L.pts[0];
+        const f = L.pts[L.pts.length - 1];
+        ctx.fillStyle = "#2f9e44";
+        ctx.beginPath();
+        ctx.arc(s[0], s[1], L.w / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold " + Math.max(11, L.w / 4) + "px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("START", s[0], s[1]);
+        ctx.font = L.w * 0.7 + "px system-ui, sans-serif";
+        ctx.fillText("🏁", f[0], f[1]);
+        if (M.trail.length > 1) {
+          ctx.strokeStyle = "#e8590c";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          M.trail.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+          ctx.stroke();
+        }
+      }
+      function mazePoint(e) {
+        const r = canvas.getBoundingClientRect();
+        return [((e.clientX - r.left) * canvas.width) / r.width, ((e.clientY - r.top) * canvas.height) / r.height];
+      }
+      function info6(text, cls) {
+        $("info6").className = "fw-semibold mb-2 " + (cls || "");
+        $("info6").textContent = "Úroveň " + (M.lvl + 1) + " / " + LEVELS.length + " – " + text;
+      }
+      function mazeFail() {
+        M.mode = "idle";
+        M.trail = [];
+        drawMaze();
+        info6("Spadl(a) jsi do vody! 💦 Klikni znovu na START.", "text-danger");
+        $("mazeWrap").classList.add("bad");
+        setTimeout(() => $("mazeWrap").classList.remove("bad"), 500);
+      }
+      canvas.addEventListener("pointerdown", (e) => {
+        if (current !== 6 || M.mode !== "idle") return;
+        const p = mazePoint(e);
+        const L = LEVELS[M.lvl];
+        if (Math.hypot(p[0] - L.pts[0][0], p[1] - L.pts[0][1]) <= L.w / 2 + 2) {
+          M.mode = "run";
+          M.trail = [p];
+          info6("Jeď opatrně po mostě k cíli 🏁", "text-primary");
+          drawMaze();
+        } else {
+          info6("Nejdřív klikni na zelený START.", "text-warning");
+        }
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (M.mode !== "run") return;
+        const p = mazePoint(e);
+        const L = LEVELS[M.lvl];
+        if (distPath(p, L.pts) > L.w / 2) return mazeFail();
+        M.trail.push(p);
+        const f = L.pts[L.pts.length - 1];
+        if (Math.hypot(p[0] - f[0], p[1] - f[1]) <= L.w / 2) {
+          M.mode = "done";
+          drawMaze();
+          if (M.lvl < LEVELS.length - 1) {
+            info6("Hurá, jsi v cíli! 🎉 Pokračuj na další úroveň.", "text-success");
+            $("mazeNext").style.display = "";
+          } else {
+            info6("Zvládl(a) jsi všechny mosty! 🏆", "text-success");
+            stepDone(6);
+          }
+          return;
+        }
+        drawMaze();
+      });
+      canvas.addEventListener("pointerleave", () => {
+        if (M.mode === "run") mazeFail();
+      });
+      $("mazeNext").addEventListener("click", () => {
+        M.lvl++;
+        M.mode = "idle";
+        M.trail = [];
+        $("mazeNext").style.display = "none";
+        drawMaze();
+        info6("Klikni na START.", "");
+      });
+      stepInit[6] = () => {
+        M.lvl = 0;
+        M.mode = "idle";
+        M.trail = [];
+        $("mazeNext").style.display = "none";
+        drawMaze();
+        info6("Klikni na START.", "");
+      };
+      stepStop[6] = () => {
+        if (M.mode === "run") M.mode = "idle";
+      };
+
+      // ---------- 7) spoj tečky ----------
+      function starPts() {
+        const pts = [];
+        for (let k = 0; k < 10; k++) {
+          const ang = ((-90 + k * 36) * Math.PI) / 180;
+          const r = k % 2 ? 72 : 170;
+          pts.push([Math.round(200 + r * Math.cos(ang)), Math.round(210 + r * Math.sin(ang))]);
+        }
+        return pts;
+      }
+      const PICS = [
+        { name: "Hvězda ⭐", color: "#ffd43b", pts: starPts() },
+        {
+          name: "Domeček 🏠",
+          color: "#ff8787",
+          pts: [[100, 350], [100, 180], [200, 75], [300, 180], [300, 350], [235, 350], [235, 260], [165, 260], [165, 350]],
+        },
+        {
+          name: "Ryba 🐟",
+          color: "#4dabf7",
+          pts: [[45, 200], [105, 140], [205, 112], [295, 160], [365, 110], [345, 200], [365, 290], [295, 240], [205, 288], [105, 262]],
+        },
+        {
+          name: "Bludišťák",
+          color: "#ffa94d",
+          pts: [[140, 360], [140, 170], [150, 40], [180, 40], [190, 150], [210, 150], [220, 40], [250, 40], [260, 170], [260, 360]],
+        },
+      ];
+      const DT = { pic: 0, next: 0 };
+      const svgNS = "http://www.w3.org/2000/svg";
+      function info7(text, cls) {
+        $("info7").className = "fw-semibold mb-2 " + (cls || "");
+        $("info7").textContent = "Obrázek " + (DT.pic + 1) + " / " + PICS.length + " – " + text;
+      }
+      function renderPic() {
+        const svg = $("dots");
+        const P = PICS[DT.pic];
+        DT.next = 0;
+        svg.innerHTML = "";
+        const poly = document.createElementNS(svgNS, "polygon");
+        poly.setAttribute("points", P.pts.map((p) => p.join(",")).join(" "));
+        poly.setAttribute("fill", "transparent");
+        poly.setAttribute("id", "dotsPoly");
+        poly.style.transition = "fill 0.6s";
+        poly.style.pointerEvents = "none";
+        svg.appendChild(poly);
+        const lines = document.createElementNS(svgNS, "g");
+        lines.setAttribute("id", "dotsLines");
+        svg.appendChild(lines);
+        const cx = P.pts.reduce((sum, p) => sum + p[0], 0) / P.pts.length;
+        const cy = P.pts.reduce((sum, p) => sum + p[1], 0) / P.pts.length;
+        P.pts.forEach((p, i) => {
+          const c = document.createElementNS(svgNS, "circle");
+          c.setAttribute("cx", p[0]);
+          c.setAttribute("cy", p[1]);
+          c.setAttribute("r", 9);
+          c.setAttribute("class", "dot");
+          c.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            clickDot(i, c);
+          });
+          svg.appendChild(c);
+          const t = document.createElementNS(svgNS, "text");
+          const dx = p[0] - cx;
+          const dy = p[1] - cy;
+          const dl = Math.hypot(dx, dy) || 1;
+          t.setAttribute("x", p[0] + (dx / dl) * 22);
+          t.setAttribute("y", p[1] + (dy / dl) * 22);
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("dominant-baseline", "middle");
+          t.setAttribute("class", "dot-num");
+          t.textContent = String(i + 1);
+          svg.appendChild(t);
+        });
+        $("dotsNext").style.display = "none";
+        info7("klikni na tečku číslo 1.", "");
+      }
+      function addLine(a, b) {
+        const l = document.createElementNS(svgNS, "line");
+        l.setAttribute("x1", a[0]);
+        l.setAttribute("y1", a[1]);
+        l.setAttribute("x2", b[0]);
+        l.setAttribute("y2", b[1]);
+        l.setAttribute("stroke", "#1c7ed6");
+        l.setAttribute("stroke-width", 4);
+        l.setAttribute("stroke-linecap", "round");
+        $("dotsLines").appendChild(l);
+      }
+      function clickDot(i, c) {
+        const P = PICS[DT.pic];
+        if (DT.next >= P.pts.length) return;
+        if (i !== DT.next) {
+          c.classList.add("wrong");
+          setTimeout(() => c.classList.remove("wrong"), 400);
+          info7("tohle je " + (i + 1) + ". Hledej číslo " + (DT.next + 1) + ".", "text-danger");
+          return;
+        }
+        c.classList.add("done");
+        if (i > 0) addLine(P.pts[i - 1], P.pts[i]);
+        DT.next++;
+        if (DT.next < P.pts.length) {
+          info7("teď číslo " + (DT.next + 1) + ".", "");
+          return;
+        }
+        addLine(P.pts[P.pts.length - 1], P.pts[0]);
+        $("dotsPoly").setAttribute("fill", P.color);
+        if (DT.pic < PICS.length - 1) {
+          info7("je to " + P.name + "!", "text-success");
+          $("dotsNext").style.display = "";
+        } else {
+          info7("je to " + P.name + "! Všechny obrázky hotové. 🎉", "text-success");
+          stepDone(7);
+        }
+      }
+      $("dotsNext").addEventListener("click", () => {
+        DT.pic++;
+        renderPic();
+      });
+      stepInit[7] = () => {
+        DT.pic = 0;
+        renderPic();
+      };
+
+      // ---------- 8) soutěž ----------
+      const G = { on: false, left: 45, score: 0, best: null, timer: null, life: null, tgt: null, bee: null };
+      function raceScore(delta) {
+        G.score = Math.max(0, G.score + delta);
+        $("raceScore").textContent = String(G.score);
+      }
+      function clearTargets() {
+        clearTimeout(G.life);
+        if (G.tgt) G.tgt.remove();
+        if (G.bee) G.bee.remove();
+        G.tgt = null;
+        G.bee = null;
+      }
+      function spawnCatch() {
+        if (!G.on) return;
+        clearTargets();
+        const a = $("arena8");
+        const W = a.clientWidth;
+        const H = a.clientHeight;
+        const size = Math.max(30, 78 - G.score * 2);
+        const life = Math.max(750, 1700 - G.score * 35);
+        const t = document.createElement("div");
+        t.className = "catch";
+        t.style.width = size + "px";
+        t.style.height = Math.round(size * 1.3) + "px";
+        const tx = randi(5, W - size - 5);
+        const ty = randi(5, H - size * 1.3 - 5);
+        t.style.left = tx + "px";
+        t.style.top = ty + "px";
+        t.innerHTML = BLUD_SVG;
+        t.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!G.on) return;
+          raceScore(1);
+          spawnCatch();
+        });
+        a.appendChild(t);
+        G.tgt = t;
+        if (Math.random() < 0.35) {
+          const b = document.createElement("div");
+          b.className = "bee";
+          b.textContent = "🐝";
+          let bx;
+          let by;
+          let guard = 0;
+          do {
+            bx = randi(5, W - 50);
+            by = randi(5, H - 50);
+            guard++;
+          } while (Math.hypot(bx - tx, by - ty) < size + 60 && guard < 30);
+          b.style.left = bx + "px";
+          b.style.top = by + "px";
+          b.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!G.on) return;
+            raceScore(-2);
+            b.textContent = "😵";
+            setTimeout(() => b.remove(), 300);
+            G.bee = null;
+          });
+          a.appendChild(b);
+          G.bee = b;
+        }
+        G.life = setTimeout(spawnCatch, life);
+      }
+      $("arena8").addEventListener("pointerdown", (e) => {
+        if (!G.on) return;
+        raceScore(-1);
+        missMark($("arena8"), e);
+      });
+      $("arena8").addEventListener("contextmenu", (e) => e.preventDefault());
+      function endRace() {
+        G.on = false;
+        clearInterval(G.timer);
+        G.timer = null;
+        clearTargets();
+        G.best = G.best === null ? G.score : Math.max(G.best, G.score);
+        $("raceBest").textContent = String(G.best);
+        const rating =
+          G.score >= 30 ? "Mistr myši! 🏆" : G.score >= 18 ? "Výborně! 🌟" : G.score >= 8 ? "Dobrá práce! 👍" : "Dobrý začátek – zkus to znovu!";
+        showMsg($("arena8"), "Konec! Body: " + G.score + "<div class='fs-5 mt-2'>" + rating + "</div>");
+        $("raceEnd").className = "fw-semibold text-success";
+        $("raceEnd").textContent = "Můžeš hrát znovu a pokusit se překonat svůj rekord.";
+        $("raceStart").disabled = false;
+        $("raceStart").textContent = "Hrát znovu";
+        $("finishBox").classList.remove("d-none");
+        stepDone(8);
+      }
+      $("raceStart").addEventListener("click", () => {
+        clearInterval(G.timer);
+        $("arena8").innerHTML = "";
+        G.on = true;
+        G.left = 45;
+        G.score = 0;
+        $("raceTime").textContent = "45";
+        $("raceScore").textContent = "0";
+        $("raceEnd").textContent = "";
+        $("raceStart").disabled = true;
+        spawnCatch();
+        G.timer = setInterval(() => {
+          G.left--;
+          $("raceTime").textContent = String(G.left);
+          if (G.left <= 0) endRace();
+        }, 1000);
+      });
+      stepInit[8] = () => {
+        $("arena8").innerHTML = "";
+        showMsg($("arena8"), "Připraven(a)? Klikni na <span class='text-success'>Start</span>.");
+      };
+      stepStop[8] = () => {
+        if (!G.on) return;
+        G.on = false;
+        clearInterval(G.timer);
+        G.timer = null;
+        clearTargets();
+        $("raceStart").disabled = false;
+      };
+
+      // ---------- start / obnovení postupu ----------
+      (function resume() {
+        updateStars();
+        const next = InfProgress.nextStep(PROGRESS_ID, TOTAL);
+        setStep(next);
+        if (InfProgress.isFullyDone(PROGRESS_ID, TOTAL)) $("finishBox").classList.remove("d-none");
+      })();
+    </script>
+  </body>
+</html>

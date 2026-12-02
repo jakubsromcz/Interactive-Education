@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Psaní na klávesnici – cvičení (4. třída)</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <style>
+      body {
+        background: radial-gradient(1200px 600px at 20% 0%, #e8f4ff 0%, rgba(232, 244, 255, 0) 60%),
+          radial-gradient(900px 500px at 90% 20%, #fff3e6 0%, rgba(255, 243, 230, 0) 55%),
+          linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+      }
+      .hero {
+        border: 1px solid rgba(13, 110, 253, 0.15);
+        background: rgba(255, 255, 255, 0.75);
+        backdrop-filter: blur(6px);
+      }
+      .kbd {
+        display: inline-block;
+        padding: 0.15rem 0.45rem;
+        border: 1px solid #adb5bd;
+        border-bottom-width: 3px;
+        border-radius: 0.4rem;
+        background: #f8f9fa;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.9em;
+        white-space: nowrap;
+      }
+      .step-pane {
+        display: none;
+      }
+      .step-pane.active {
+        display: block;
+      }
+      .star {
+        font-size: 1.25rem;
+        opacity: 0.25;
+        cursor: default;
+      }
+      .star.on {
+        opacity: 1;
+      }
+      .star.can-go {
+        cursor: pointer;
+      }
+      .blud-face {
+        flex-shrink: 0;
+        line-height: 0;
+      }
+      .blud-icon {
+        width: 2.1rem;
+        height: 2.6rem;
+        display: block;
+      }
+      .tip {
+        display: flex;
+        gap: 0.6rem;
+        align-items: flex-start;
+        border: 1px dashed rgba(13, 110, 253, 0.35);
+        background: rgba(13, 110, 253, 0.06);
+        border-radius: 1rem;
+        padding: 0.55rem 0.85rem;
+      }
+      .info-line {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* klávesnice */
+      .kb {
+        --k: min(46px, 6.6vw);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        width: max-content;
+        max-width: 100%;
+        margin: 0 auto;
+        user-select: none;
+        padding: 8px;
+        background: #dee2e6;
+        border-radius: 12px;
+      }
+      .kb-row {
+        display: flex;
+        gap: 4px;
+      }
+      .kb-row:last-child {
+        justify-content: center;
+      }
+      .key {
+        position: relative;
+        flex: 0 0 auto;
+        width: var(--k);
+        height: var(--k);
+        border: 1px solid #868e96;
+        border-bottom-width: 3px;
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: calc(var(--k) * 0.36);
+        color: #212529;
+        transition: transform 0.08s, background 0.15s;
+      }
+      .key.small-label {
+        font-size: calc(var(--k) * 0.24);
+        font-family: system-ui, sans-serif;
+      }
+      .k-ch {
+        background: #fff;
+      }
+      .k-sp {
+        background: #ced4da;
+      }
+      .key.target {
+        background: #ffe066;
+        outline: 4px solid #e8590c;
+        outline-offset: 1px;
+        transform: translateY(-3px);
+        z-index: 2;
+        animation: pulse 0.9s infinite;
+      }
+      @keyframes pulse {
+        50% {
+          outline-color: rgba(232, 89, 12, 0.35);
+        }
+      }
+      .key.press {
+        transform: translateY(2px);
+        filter: brightness(0.85);
+      }
+      .key.hit {
+        background: #51cf66 !important;
+      }
+      .key.miss {
+        background: #ff6b6b !important;
+      }
+      .key-name {
+        font-size: 2.6rem;
+        font-weight: 800;
+        line-height: 1.1;
+      }
+
+      .big-letter {
+        font-size: 4.5rem;
+        font-weight: 800;
+        line-height: 1;
+        font-family: ui-monospace, Consolas, monospace;
+        min-height: 4.5rem;
+      }
+      .drill-box {
+        border: 2px dashed rgba(253, 126, 20, 0.4);
+        background: rgba(253, 126, 20, 0.06);
+        border-radius: 1rem;
+        padding: 1rem;
+        text-align: center;
+      }
+      .drill-box.ok {
+        border-color: rgba(25, 135, 84, 0.55);
+        background: rgba(25, 135, 84, 0.12);
+      }
+      .drill-box.bad {
+        border-color: rgba(220, 53, 69, 0.45);
+        background: rgba(220, 53, 69, 0.08);
+      }
+
+      /* text k opsání */
+      .tt-target {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: clamp(1.3rem, 3.5vw, 2rem);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        white-space: pre-wrap;
+        word-break: break-word;
+        background: #fff;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 0.75rem;
+        padding: 0.6rem 1rem;
+        margin-bottom: 0.75rem;
+      }
+      .c-ok {
+        color: #2b8a3e;
+      }
+      .c-bad {
+        color: #fff;
+        background: #e03131;
+        border-radius: 3px;
+      }
+      .c-cur {
+        border-bottom: 3px solid #e8590c;
+      }
+      .c-rest {
+        color: #868e96;
+      }
+      .tt-input {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: clamp(1.2rem, 3vw, 1.7rem);
+      }
+      .fix-now {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 1.1rem;
+        white-space: pre-wrap;
+      }
+      .fix-mark {
+        background: #ffe066;
+        border-bottom: 3px solid #e03131;
+      }
+
+      /* padající slova */
+      .arena {
+        position: relative;
+        height: 420px;
+        border-radius: 1rem;
+        overflow: hidden;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        background: linear-gradient(180deg, #0b1d3a 0%, #1c3d6e 75%, #2b8a3e 75%, #2f9e44 100%);
+        user-select: none;
+      }
+      .fw {
+        position: absolute;
+        padding: 0.2rem 0.6rem;
+        border-radius: 0.5rem;
+        background: #fff;
+        font-family: ui-monospace, Consolas, monospace;
+        font-weight: 700;
+        font-size: 1.25rem;
+        white-space: nowrap;
+        box-shadow: 0 0.3rem 0.8rem rgba(0, 0, 0, 0.3);
+      }
+      .fw.prefix {
+        background: #ffe066;
+      }
+      .fw.boom {
+        background: #51cf66;
+        transition: opacity 0.3s, transform 0.3s;
+        opacity: 0;
+        transform: scale(1.5);
+      }
+      .fw.lost {
+        background: #ff6b6b;
+        transition: opacity 0.4s;
+        opacity: 0;
+      }
+      .arena-msg {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.45);
+        font-size: 1.5rem;
+        font-weight: 700;
+        padding: 1rem;
+        z-index: 10;
+      }
+      .race-timer {
+        font-variant-numeric: tabular-nums;
+        font-size: 2rem;
+        font-weight: 700;
+      }
+      .race-word {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: clamp(2rem, 6vw, 3.2rem);
+        font-weight: 800;
+        min-height: 4rem;
+      }
+      #capsWarn {
+        position: fixed;
+        left: 50%;
+        bottom: 1rem;
+        transform: translateX(-50%);
+        z-index: 100;
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-6px);
+        }
+        75% {
+          transform: translateX(6px);
+        }
+      }
+      .shake {
+        animation: shake 0.3s;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container py-4 py-md-5">
+      <div class="hero rounded-4 p-4 p-md-5 shadow-sm mb-4">
+        <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+          <a class="btn btn-outline-secondary" href="../home.html" aria-label="Zpět">
+            <span class="d-inline-flex align-items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 1-.5.5H3.707l3.147 3.146a.5.5 0 0 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L3.707 7.5H14.5A.5.5 0 0 1 15 8z"/>
+              </svg>
+              <span>Zpět</span>
+            </span>
+          </a>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-outline-warning btn-sm" id="restartProgress">Začít znovu</button>
+            <span class="badge text-bg-warning px-3 py-2">4. třída</span>
+          </div>
+        </div>
+
+        <h1 class="display-6 fw-bold mb-2">Psaní na klávesnici</h1>
+        <p class="lead mb-0">
+          S <strong>Bludišťákem</strong> se naučíš najít písmena, psát háčky a čárky, velká písmena a opravovat chyby. (česká klávesnice)
+        </p>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+          <div id="stars" class="d-flex gap-1 flex-wrap" aria-label="Hvězdy"></div>
+          <span class="badge text-bg-light border px-3 py-2" id="stepLabel">Krok 1 / 9</span>
+        </div>
+      </div>
+
+      <!-- 1 důležité klávesy -->
+      <section class="step-pane active" id="step1">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">1) Poznej důležité klávesy</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Na klávesnici nejsou jen písmena. Bludišťák ti ukáže klávesy, které budeš potřebovat pořád.
+                Zmáčkni tu, která na obrázku svítí. Ve <strong>2. kole</strong> už nesvítí hned – musíš ji najít sám/sama.
+              </div>
+            </div>
+            <div class="drill-box mb-3" id="drillBox1">
+              <div class="key-name" id="drillLetter1">…</div>
+              <div class="mt-1" id="drillDesc1"></div>
+              <div class="info-line fw-semibold mt-2" id="drillInfo1"></div>
+            </div>
+            <div class="kb mb-3" id="kb1"></div>
+            <button type="button" class="btn btn-primary btn-lg" id="next1" disabled>Další → najdi písmena</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 abeceda -->
+      <section class="step-pane" id="step2">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">2) Najdi všechna písmena</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Projdeme celou abecedu – každé písmeno jednou, v náhodném pořadí. Najdi ho na klávesnici a zmáčkni.
+                Když ho nenajdeš, za chvilku se na obrázku rozsvítí. Pozor: na české klávesnici je
+                <span class="kbd">Z</span> nahoře a <span class="kbd">Y</span> dole!
+              </div>
+            </div>
+            <div class="drill-box mb-3" id="drillBox2">
+              <div class="big-letter" id="drillLetter2">a</div>
+              <div class="info-line fw-semibold mt-2" id="drillInfo2"></div>
+            </div>
+            <div class="kb mb-3" id="kb2"></div>
+            <button type="button" class="btn btn-primary btn-lg" id="next2" disabled>Další → první slova</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 slova -->
+      <section class="step-pane" id="step3">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">3) První slova</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Klikni do bílého políčka a napiš slovo. Písmena se barví: <span class="c-ok">zeleně</span> = správně,
+                <span class="c-bad">&nbsp;červeně&nbsp;</span> = chyba. Chybu smažeš klávesou <span class="kbd">⌫ Backspace</span>.
+              </div>
+            </div>
+            <div class="tt-target" id="t3"></div>
+            <input type="text" class="form-control form-control-lg tt-input mb-2" id="i3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+            <div class="info-line fw-semibold mb-3" id="n3"></div>
+            <div class="kb mb-3" id="kb3"></div>
+            <button type="button" class="btn btn-primary btn-lg" id="next3" disabled>Další → háčky a čárky</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 háčky a čárky -->
+      <section class="step-pane" id="step4">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">4) Háčky a čárky</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Písmena <span class="kbd">ě</span><span class="kbd">š</span><span class="kbd">č</span><span class="kbd">ř</span><span class="kbd">ž</span><span class="kbd">ý</span><span class="kbd">á</span><span class="kbd">í</span><span class="kbd">é</span>
+                jsou v horní řadě nad písmeny. <span class="kbd">ů</span> je vpravo vedle <span class="kbd">L</span>,
+                <span class="kbd">ú</span> vpravo vedle <span class="kbd">P</span>.
+              </div>
+            </div>
+            <div class="tt-target" id="t4"></div>
+            <input type="text" class="form-control form-control-lg tt-input mb-2" id="i4" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+            <div class="info-line fw-semibold mb-3" id="n4"></div>
+            <div class="kb mb-3" id="kb4"></div>
+            <button type="button" class="btn btn-primary btn-lg" id="next4" disabled>Další → velká písmena</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 velká písmena -->
+      <section class="step-pane" id="step5">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">5) Velká písmena – klávesa Shift</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Velké písmeno napíšeš tak, že <strong>držíš</strong> <span class="kbd">⇧ Shift</span> a k tomu zmáčkneš písmeno.
+                Shift jsou na klávesnici dva (vlevo i vpravo) – můžeš použít kterýkoli. Na <span class="kbd">Caps Lock</span> nesahej!
+              </div>
+            </div>
+            <div class="tt-target" id="t5"></div>
+            <input type="text" class="form-control form-control-lg tt-input mb-2" id="i5" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+            <div class="info-line fw-semibold mb-3" id="n5"></div>
+            <div class="kb mb-3" id="kb5"></div>
+            <button type="button" class="btn btn-primary btn-lg" id="next5" disabled>Další → padající slova</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 padající slova -->
+      <section class="step-pane" id="step6">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">6) Hra – padající slova</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Z nebe padají slova. Napiš slovo do políčka dřív, než dopadne na trávu – zmizí samo, jakmile je napíšeš správně.
+                Máš 5 životů. Sestřel <strong>15 slov</strong>!
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-4 align-items-center mb-2">
+              <div>
+                <div class="small text-body-secondary">Sestřeleno</div>
+                <div class="race-timer text-primary" id="fwHit">0 / 15</div>
+              </div>
+              <div>
+                <div class="small text-body-secondary">Životy</div>
+                <div class="race-timer" id="fwLives">❤️❤️❤️❤️❤️</div>
+              </div>
+              <button type="button" class="btn btn-success btn-lg" id="fwStart">Start</button>
+            </div>
+            <div class="arena mb-2" id="arena6"></div>
+            <input type="text" class="form-control form-control-lg tt-input mb-3" id="i6" placeholder="sem piš…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" disabled />
+            <button type="button" class="btn btn-primary btn-lg" id="next6" disabled>Další → opiš větu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 věty -->
+      <section class="step-pane" id="step7">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">7) Opiš větu</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Teď celé věty. Mezi slovy dělej <strong>mezeru</strong> (dlouhá klávesa dole – mezerník). Nezapomeň na velké písmeno
+                na začátku a <strong>tečku</strong> na konci.
+              </div>
+            </div>
+            <div class="tt-target" id="t7"></div>
+            <input type="text" class="form-control form-control-lg tt-input mb-2" id="i7" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+            <div class="info-line fw-semibold mb-3" id="n7"></div>
+            <div class="kb mb-3" id="kb7"></div>
+            <button type="button" class="btn btn-primary btn-lg" id="next7" disabled>Další → oprav chyby</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8 oprav chyby -->
+      <section class="step-pane" id="step8">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">8) Oprav Bludišťákovy chyby</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Bludišťák psal rychle a udělal chyby. <strong>Klikni myší přesně</strong> na místo chyby v políčku (nebo tam dojeď šipkami
+                <span class="kbd">←</span> <span class="kbd">→</span>), smaž chybu (<span class="kbd">⌫ Backspace</span> maže doleva,
+                <span class="kbd">Delete</span> doprava) a napiš to správně. Celou větu nemaž!
+              </div>
+            </div>
+            <div class="small text-body-secondary">Má to být:</div>
+            <div class="tt-target" id="t8"></div>
+            <div class="small text-body-secondary">Oprav text v políčku:</div>
+            <input type="text" class="form-control form-control-lg tt-input mb-2" id="i8" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+            <div class="info-line fw-semibold mb-2" id="n8"></div>
+            <button type="button" class="btn btn-outline-warning btn-sm mb-2" id="hint8">💡 Nápověda (můžeš použít jen 1× za celé cvičení)</button>
+            <div class="alert alert-warning py-2 mb-3 d-none" id="hintBox8">
+              <div class="fw-semibold" id="h8"></div>
+              <div><span class="small">Chyba je tady:</span> <span class="fix-now" id="f8"></span></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-lg" id="next8" disabled>Další → závod</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9 závod -->
+      <section class="step-pane" id="step9">
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-2">9) Závod – 60 sekund</h2>
+            <div class="tip mb-3">
+              <span class="blud-face" data-blud></span>
+              <div>
+                Napiš co nejvíc slov za minutu. Slovo se samo vymění, když ho napíšeš správně. Přesnost je důležitější než rychlost!
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-4 align-items-center mb-3">
+              <div>
+                <div class="small text-body-secondary">Čas</div>
+                <div class="race-timer" id="raceTime">60</div>
+              </div>
+              <div>
+                <div class="small text-body-secondary">Slova</div>
+                <div class="race-timer text-primary" id="raceWords">0</div>
+              </div>
+              <div>
+                <div class="small text-body-secondary">Chyby</div>
+                <div class="race-timer text-danger" id="raceErr">0</div>
+              </div>
+              <div>
+                <div class="small text-body-secondary">Nejlepší</div>
+                <div class="race-timer text-success" id="raceBest">–</div>
+              </div>
+              <button type="button" class="btn btn-success btn-lg" id="raceStart">Start</button>
+            </div>
+            <div class="race-word text-center mb-2" id="raceWord">Připraven(a)?</div>
+            <input type="text" class="form-control form-control-lg tt-input mb-3" id="i9" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" disabled />
+            <div class="fw-semibold" id="raceEnd"></div>
+            <div id="finishBox" class="alert alert-success mt-4 d-none" role="status">
+              <h3 class="h5 fw-bold mb-2">Hotovo – jsi mistr klávesnice! ⌨️</h3>
+              <p class="mb-0">Umíš najít písmena, psát háčky, čárky i velká písmena a opravit chybu. Závod si můžeš zopakovat a překonat rekord.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="capsWarn" class="alert alert-warning shadow fw-semibold d-none" role="alert">
+      ⚠️ Máš zapnutý <span class="kbd">Caps Lock</span> – vypni ho (zmáčkni ho ještě jednou).
+    </div>
+
+    <script src="../progress.js"></script>
+    <script>
+      const PROGRESS_ID = "4/psani";
+      const TOTAL = 9;
+      const BLUD_SVG =
+        '<svg class="blud-icon" viewBox="0 0 48 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<rect x="10" y="14" width="28" height="46" rx="12" fill="#FB8C00"/>' +
+        '<rect x="14" y="2" width="7" height="16" rx="3.5" fill="#FB8C00"/>' +
+        '<rect x="27" y="2" width="7" height="16" rx="3.5" fill="#FB8C00"/>' +
+        '<circle cx="19" cy="28" r="5" fill="#fff"/><circle cx="29" cy="28" r="5" fill="#fff"/>' +
+        '<circle cx="19" cy="28" r="2.2" fill="#1a1a1a"/><circle cx="29" cy="28" r="2.2" fill="#1a1a1a"/>' +
+        '<path d="M18 38 Q24 44 30 38" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round"/>' +
+        "</svg>";
+
+      const $ = (id) => document.getElementById(id);
+      const randi = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+      const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+      document.querySelectorAll("[data-blud]").forEach((el) => (el.innerHTML = BLUD_SVG));
+
+      // ---------- data ----------
+      const WORDS3 = ["pes", "les", "kolo", "sova", "auto", "voda", "lano", "mrak", "okno", "kniha"];
+      const WORDS4 = ["čáp", "šála", "žába", "řeka", "ježek", "myš", "dům", "kůň", "sníh", "úterý"];
+      const WORDS5 = ["Petr", "Eva", "Brno", "Praha", "Kanice", "Morava", "Lucie", "Tomáš", "Ostrava", "Bludišťák"];
+      const SENTENCES = [
+        "Pes běží po louce.",
+        "Dnes je krásný den.",
+        "Bludišťák má rád jablka.",
+        "Ve škole máme počítače.",
+        "Na stromě sedí sýkorka.",
+        "Ráno jsem snědl rohlík s máslem.",
+      ];
+      const FIXES = [
+        { start: "Pes šel na prochásku.", target: "Pes šel na procházku.", hint: "Jedno písmeno je špatně." },
+        { start: "Kocka spí na gauči.", target: "Kočka spí na gauči.", hint: "Chybí háček." },
+        { start: "dnes je pondělí.", target: "Dnes je pondělí.", hint: "Věta začíná velkým písmenem." },
+        { start: "Jdu doškoly.", target: "Jdu do školy.", hint: "Chybí mezera." },
+        { start: "Bludišťák skákal skákal po zahradě.", target: "Bludišťák skákal po zahradě.", hint: "Jedno slovo je tam dvakrát." },
+        { start: "Mám rád zmrzlinu", target: "Mám rád zmrzlinu.", hint: "Na konci věty chybí tečka." },
+        { start: "Moje sestra se jmenuje anna.", target: "Moje sestra se jmenuje Anna.", hint: "Jméno se píše s velkým písmenem." },
+        { start: "V lese rostou hoby.", target: "V lese rostou houby.", hint: "Ve slově chybí jedno písmeno." },
+      ];
+      const FALL_WORDS = [
+        "pes", "les", "kolo", "sova", "auto", "voda", "lano", "mrak", "okno", "kniha", "dům", "myš", "sníh",
+        "kočka", "ryba", "strom", "slon", "míč", "sešit", "tráva", "mrkev", "jaro", "léto", "vlak", "hrad",
+      ];
+      const RACE_WORDS = FALL_WORDS.concat(WORDS4, WORDS5, ["škola", "kamarád", "počítač", "myška", "klávesnice", "obrazovka", "tužka", "Kanice"]);
+
+      // ---------- klávesnice ----------
+      const KB_ROWS = [
+        [";", "+", "ě", "š", "č", "ř", "ž", "ý", "á", "í", "é", "=", "´", { k: "backspace", l: "⌫", w: 1.8 }],
+        [{ k: "tab", l: "Tab", w: 1.5 }, "q", "w", "e", "r", "t", "z", "u", "i", "o", "p", "ú", ")", { k: "enter", l: "Enter ↵", w: 1.3 }],
+        [{ k: "caps", l: "Caps Lock", w: 1.8 }, "a", "s", "d", "f", "g", "h", "j", "k", "l", "ů", "§", "¨", { k: "enter2", l: "", w: 1.0 }],
+        [{ k: "shiftL", l: "⇧ Shift", w: 1.3 }, "\\", "y", "x", "c", "v", "b", "n", "m", ",", ".", "-", { k: "shiftR", l: "⇧ Shift", w: 2.75 }],
+        [
+          { k: "space", l: "mezerník", w: 7 },
+          { k: "gap", l: "", w: 1.2 },
+          { k: "arrowleft", l: "←", w: 1 },
+          { k: "arrowup", l: "↑", w: 1 },
+          { k: "arrowdown", l: "↓", w: 1 },
+          { k: "arrowright", l: "→", w: 1 },
+        ],
+      ];
+      const CHAR_KEYS = new Set();
+      KB_ROWS.forEach((row) => row.forEach((item) => typeof item === "string" && CHAR_KEYS.add(item)));
+
+      function buildKeyboard(el) {
+        const map = {};
+        KB_ROWS.forEach((row) => {
+          const r = document.createElement("div");
+          r.className = "kb-row";
+          row.forEach((item) => {
+            const k = typeof item === "string" ? item : item.k;
+            const d = document.createElement("div");
+            if (typeof item === "string") {
+              d.className = "key k-ch";
+              d.textContent = /^[a-z]$/.test(item) ? item.toUpperCase() : item;
+            } else {
+              d.className = "key k-sp small-label";
+              d.textContent = item.l;
+              d.style.width = "calc(var(--k) * " + item.w + " + " + (item.w - 1) * 4 + "px)";
+              if (item.l.length === 1) d.style.fontSize = "calc(var(--k) * 0.42)";
+              if (k === "gap") d.style.visibility = "hidden";
+            }
+            map[k] = d;
+            r.appendChild(d);
+          });
+          el.appendChild(r);
+        });
+        const api = {
+          setKeys(keys) {
+            Object.values(map).forEach((d) => d.classList.remove("target"));
+            keys.forEach((k) => map[k] && map[k].classList.add("target"));
+          },
+          setTarget(ch) {
+            api.setKeys(keysFor(ch));
+          },
+          flash(k, cls) {
+            const d = map[k];
+            if (!d) return;
+            d.classList.add(cls);
+            setTimeout(() => d.classList.remove(cls), cls === "press" ? 120 : 300);
+          },
+        };
+        return api;
+      }
+      const HACEK = { ť: "t", ň: "n", ď: "d" };
+      function deadKeyHint(t) {
+        const hints = [];
+        if (t.includes("ú")) hints.push("„ú“: zmáčkni ´ (vedle =), pusť a pak U");
+        Object.keys(HACEK).forEach((c) => {
+          if (t.includes(c))
+            hints.push("„" + c + "“: drž Shift a zmáčkni ´ (vedle =) – to je háček ˇ – pusť a pak " + HACEK[c].toUpperCase());
+        });
+        return hints.join("   ·   ");
+      }
+      function keysFor(ch) {
+        if (ch === null || ch === undefined || ch === "") return [];
+        if (ch === " ") return ["space"];
+        if (ch === "\b") return ["backspace"];
+        if (ch === "ú") return ["´", "u"];
+        if (HACEK[ch]) return ["´", "shiftL", "shiftR", HACEK[ch]];
+        const lower = ch.toLowerCase();
+        if (!CHAR_KEYS.has(lower)) return [];
+        const keys = [lower];
+        if (ch !== lower) keys.push("shiftL", "shiftR");
+        return keys;
+      }
+      function keyIdFromEvent(e) {
+        if (e.key.startsWith("Arrow")) return e.key.toLowerCase();
+        if (e.key === "Shift") return e.location === 2 ? "shiftR" : "shiftL";
+        if (e.key === "Backspace") return "backspace";
+        if (e.key === "Enter") return "enter";
+        if (e.key === "Tab") return "tab";
+        if (e.key === "CapsLock") return "caps";
+        if (e.key === " ") return "space";
+        if (e.key === "Dead" && e.code === "Equal") return "´";
+        if (e.key.length === 1) return e.key.toLowerCase();
+        return null;
+      }
+      const KB = {};
+      [1, 2, 3, 4, 5, 7].forEach((n) => (KB[n] = buildKeyboard($("kb" + n))));
+
+      // ---------- kroky, hvězdy, postup ----------
+      const stepInit = {};
+      const stepStop = {};
+      let current = 1;
+      const isDone = (n) => InfProgress.get(PROGRESS_ID).steps.includes(n);
+
+      const starsEl = $("stars");
+      for (let i = 1; i <= TOTAL; i++) {
+        const s = document.createElement("span");
+        s.className = "star";
+        s.dataset.step = String(i);
+        s.title = "Krok " + i;
+        s.textContent = "⭐";
+        s.addEventListener("click", () => {
+          if (s.classList.contains("can-go")) setStep(i);
+        });
+        starsEl.appendChild(s);
+      }
+      function updateStars() {
+        const next = InfProgress.nextStep(PROGRESS_ID, TOTAL);
+        starsEl.querySelectorAll(".star").forEach((el) => {
+          const n = Number(el.dataset.step);
+          el.classList.toggle("on", isDone(n));
+          el.classList.toggle("can-go", isDone(n) || n === next);
+        });
+      }
+      function setStep(n) {
+        Object.values(stepStop).forEach((f) => f());
+        current = n;
+        document.querySelectorAll(".step-pane").forEach((el) => el.classList.toggle("active", el.id === "step" + n));
+        $("stepLabel").textContent = "Krok " + n + " / " + TOTAL;
+        const nb = $("next" + n);
+        if (nb) nb.disabled = !isDone(n);
+        if (stepInit[n]) stepInit[n]();
+      }
+      function stepDone(n) {
+        InfProgress.completeStep(PROGRESS_ID, n, TOTAL);
+        updateStars();
+        const nb = $("next" + n);
+        if (nb) nb.disabled = false;
+      }
+      for (let n = 1; n < TOTAL; n++) {
+        $("next" + n).addEventListener("click", () => {
+          setStep(n + 1);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
+      $("restartProgress").addEventListener("click", () => {
+        if (confirm("Opravdu začít cvičení znovu od začátku? Uložený postup se smaže.")) {
+          InfProgress.reset(PROGRESS_ID);
+          location.reload();
+        }
+      });
+
+      // Zákaz vkládání – text se má napsat, ne zkopírovat
+      document.querySelectorAll(".tt-input").forEach((inp) => {
+        inp.addEventListener("paste", (e) => e.preventDefault());
+        inp.addEventListener("drop", (e) => e.preventDefault());
+      });
+
+      // ---------- 1 + 2) hledání kláves ----------
+      const SPECIAL = [
+        { id: "space", name: "Mezerník", desc: "Dlouhá klávesa dole. Dělá mezeru mezi slovy." },
+        { id: "enter", name: "Enter ↵", desc: "Potvrdí, co jsi napsal(a), nebo začne nový řádek." },
+        { id: "backspace", name: "Backspace ⌫", desc: "Smaže písmeno vlevo od kurzoru. Hodí se na opravy chyb." },
+        { id: "shift", name: "Shift ⇧", desc: "Když ho držíš a zmáčkneš písmeno, napíšeš velké písmeno. Jsou dva – vlevo i vpravo." },
+        { id: "tab", name: "Tab", desc: "Skočí na další políčko (třeba ve formuláři)." },
+        { id: "arrowleft", name: "Šipka doleva ←", desc: "Posune kurzor v textu o písmeno doleva." },
+        { id: "arrowright", name: "Šipka doprava →", desc: "Posune kurzor v textu o písmeno doprava." },
+        { id: "arrowup", name: "Šipka nahoru ↑", desc: "Posune kurzor o řádek výš." },
+        { id: "arrowdown", name: "Šipka dolů ↓", desc: "Posune kurzor o řádek níž." },
+      ];
+      const KEY_NAMES = { space: "mezerník", enter: "Enter", backspace: "Backspace", shift: "Shift", tab: "Tab", caps: "Caps Lock" };
+      const specialKeys = (id) => (id === "shift" ? ["shiftL", "shiftR"] : id === "enter" ? ["enter", "enter2"] : [id]);
+      const DRILL = {
+        1: { list: [], idx: 0, err: 0, on: false, hintT: null, missHere: 0 },
+        2: { list: [], idx: 0, err: 0, on: false, hintT: null, missHere: 0 },
+      };
+      function drillHint(n, keys, delay) {
+        const d = DRILL[n];
+        clearTimeout(d.hintT);
+        KB[n].setKeys([]);
+        if (delay) d.hintT = setTimeout(() => d.on && KB[n].setKeys(keys), delay);
+        else KB[n].setKeys(keys);
+      }
+      function drillInfo(n, extra) {
+        const d = DRILL[n];
+        $("drillInfo" + n).textContent =
+          (n === 1 ? "Klávesa " : "Písmeno ") + (d.idx + 1) + " / " + d.list.length + "   ·   Chyby: " + d.err + (extra || "");
+      }
+      function drillShow(n) {
+        const d = DRILL[n];
+        const box = $("drillBox" + n);
+        box.classList.remove("ok", "bad");
+        d.missHere = 0;
+        if (d.idx >= d.list.length) {
+          d.on = false;
+          drillHint(n, [], 0);
+          $("drillLetter" + n).textContent = "🎉 Hotovo!";
+          if ($("drillDesc" + n)) $("drillDesc" + n).textContent = "";
+          $("drillInfo" + n).textContent = "Chyb: " + d.err;
+          box.classList.add("ok");
+          stepDone(n);
+          return;
+        }
+        const it = d.list[d.idx];
+        $("drillLetter" + n).textContent = it.name;
+        if (n === 1) {
+          $("drillDesc" + n).textContent = it.round2
+            ? "2. kolo – najdi ji sám/sama. Když ji nenajdeš, za chvilku se rozsvítí."
+            : it.desc;
+        }
+        drillInfo(n);
+        drillHint(n, it.keys, it.delay);
+      }
+      function drillKey(n, e) {
+        const d = DRILL[n];
+        if (!d.on || e.ctrlKey || e.altKey || e.metaKey) return;
+        let id = keyIdFromEvent(e);
+        if (!id) return;
+        if (n === 2 && e.key.length !== 1) return; // u písmen ignoruj Shift, šipky apod.
+        e.preventDefault();
+        if (id === "shiftL" || id === "shiftR") id = "shift";
+        const it = d.list[d.idx];
+        const box = $("drillBox" + n);
+        if (id === it.id) {
+          specialKeys(id).forEach((k) => KB[n].flash(k, "hit"));
+          d.idx++;
+          drillShow(n);
+          return;
+        }
+        if (id === "caps") {
+          drillInfo(n, "   (to byl Caps Lock – zmáčkni ho znovu, ať se vypne)");
+          return;
+        }
+        d.err++;
+        d.missHere++;
+        specialKeys(id).forEach((k) => KB[n].flash(k, "miss"));
+        box.classList.add("bad");
+        const was = KEY_NAMES[id] || (id.startsWith("arrow") ? "šipka" : e.key.toUpperCase());
+        drillInfo(n, "   (to byla klávesa " + was + ")");
+        if (d.missHere >= 2) drillHint(n, it.keys, 0);
+      }
+      stepInit[1] = () => {
+        const mk = (s, round2) => ({ ...s, keys: specialKeys(s.id), round2, delay: round2 ? 3000 : 0 });
+        const list = SPECIAL.map((s) => mk(s, false)).concat(shuffle(SPECIAL).map((s) => mk(s, true)));
+        Object.assign(DRILL[1], { list, idx: 0, err: 0, on: true });
+        drillShow(1);
+      };
+      stepInit[2] = () => {
+        const list = shuffle("abcdefghijklmnopqrstuvwxyz".split("")).map((ch) => ({
+          id: ch,
+          name: ch.toUpperCase(),
+          keys: [ch],
+          delay: 4000,
+        }));
+        Object.assign(DRILL[2], { list, idx: 0, err: 0, on: true });
+        drillShow(2);
+      };
+      stepStop[1] = () => {
+        DRILL[1].on = false;
+        clearTimeout(DRILL[1].hintT);
+      };
+      stepStop[2] = () => {
+        DRILL[2].on = false;
+        clearTimeout(DRILL[2].hintT);
+      };
+
+      // ---------- opisování (3, 4, 5, 7) ----------
+      function renderTarget(el, target, value) {
+        let html = "";
+        for (let i = 0; i < target.length; i++) {
+          const ch = target[i] === " " ? " " : esc(target[i]);
+          let cls = "c-rest";
+          if (i < value.length) cls = value[i] === target[i] ? "c-ok" : "c-bad";
+          else if (i === value.length) cls = "c-cur";
+          html += '<span class="' + cls + '">' + ch + "</span>";
+        }
+        if (value.length > target.length) html += ' <span class="c-bad">&nbsp;+' + (value.length - target.length) + "&nbsp;</span>";
+        el.innerHTML = html;
+      }
+      function nextKeyChar(target, value) {
+        if (value === target) return null;
+        if (target.startsWith(value)) return target[value.length];
+        return "\b";
+      }
+
+      function makeCopyTask(n, items, extraInfo) {
+        const S = { idx: 0, err: 0, prev: "", lock: false, on: false };
+        const inp = $("i" + n);
+        function render() {
+          const t = items[S.idx];
+          renderTarget($("t" + n), t, inp.value);
+          KB[n] && KB[n].setTarget(nextKeyChar(t, inp.value));
+          $("n" + n).textContent =
+            "Úkol " + (S.idx + 1) + " / " + items.length + "   ·   Chyby: " + S.err + (extraInfo ? "   ·   " + extraInfo(t) : "");
+        }
+        function load() {
+          inp.value = "";
+          S.prev = "";
+          S.lock = false;
+          inp.classList.remove("is-valid", "is-invalid");
+          render();
+          inp.focus();
+        }
+        inp.addEventListener("input", () => {
+          if (!S.on || S.lock) return;
+          const t = items[S.idx];
+          const v = inp.value;
+          if (v.length > S.prev.length && v[v.length - 1] !== t[v.length - 1]) S.err++;
+          S.prev = v;
+          inp.classList.toggle("is-invalid", !t.startsWith(v));
+          render();
+          if (v === t) {
+            S.lock = true;
+            inp.classList.add("is-valid");
+            setTimeout(() => {
+              S.idx++;
+              if (S.idx >= items.length) {
+                S.on = false;
+                KB[n] && KB[n].setTarget(null);
+                $("t" + n).innerHTML = '<span class="c-ok">Hotovo! 🎉</span>';
+                $("n" + n).textContent = "Všechno napsáno. Chyb celkem: " + S.err;
+                inp.value = "";
+                inp.classList.remove("is-valid");
+                stepDone(n);
+              } else load();
+            }, 550);
+          }
+        });
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && S.on && inp.value !== items[S.idx]) {
+            inp.classList.remove("shake");
+            void inp.offsetWidth;
+            inp.classList.add("shake");
+          }
+        });
+        return {
+          start() {
+            S.idx = 0;
+            S.err = 0;
+            S.on = true;
+            load();
+          },
+        };
+      }
+      const COPY = {
+        3: makeCopyTask(3, shuffle(WORDS3)),
+        4: makeCopyTask(4, shuffle(WORDS4), deadKeyHint),
+        5: makeCopyTask(5, shuffle(WORDS5), deadKeyHint),
+        7: makeCopyTask(7, SENTENCES, deadKeyHint),
+      };
+      [3, 4, 5, 7].forEach((n) => (stepInit[n] = () => COPY[n].start()));
+
+      // ---------- 6) padající slova ----------
+      const FW = { on: false, words: [], lives: 5, hit: 0, need: 15, raf: null, last: 0, spawnIn: 0 };
+      const arena6 = $("arena6");
+      const i6 = $("i6");
+      function fwUpdate() {
+        $("fwHit").textContent = FW.hit + " / " + FW.need;
+        $("fwLives").textContent = "❤️".repeat(FW.lives) + "🤍".repeat(5 - FW.lives);
+      }
+      function fwMsg(html) {
+        const m = document.createElement("div");
+        m.className = "arena-msg";
+        m.innerHTML = html;
+        arena6.appendChild(m);
+      }
+      function fwSpawn() {
+        const onScreen = new Set(FW.words.map((w) => w.text));
+        let text;
+        let guard = 0;
+        do {
+          text = FALL_WORDS[randi(0, FALL_WORDS.length - 1)];
+          guard++;
+        } while (onScreen.has(text) && guard < 50);
+        const el = document.createElement("div");
+        el.className = "fw";
+        el.textContent = text;
+        arena6.appendChild(el);
+        const x = randi(10, Math.max(10, arena6.clientWidth - el.offsetWidth - 10));
+        el.style.left = x + "px";
+        const w = { text, el, y: -40 };
+        el.style.top = w.y + "px";
+        FW.words.push(w);
+        fwMarkPrefix();
+      }
+      function fwMarkPrefix() {
+        const v = i6.value.trim();
+        FW.words.forEach((w) => w.el.classList.toggle("prefix", v.length > 0 && w.text.startsWith(v)));
+      }
+      function fwLoop(t) {
+        if (!FW.on) return;
+        const dt = FW.last ? Math.min(0.05, (t - FW.last) / 1000) : 0;
+        FW.last = t;
+        const speed = 26 + FW.hit * 2.2;
+        FW.spawnIn -= dt;
+        if (FW.spawnIn <= 0) {
+          fwSpawn();
+          FW.spawnIn = Math.max(1.5, 3.4 - FW.hit * 0.12);
+        }
+        const ground = arena6.clientHeight * 0.75 - 20;
+        for (const w of FW.words.slice()) {
+          w.y += speed * dt;
+          w.el.style.top = w.y + "px";
+          if (w.y >= ground) {
+            FW.words = FW.words.filter((x) => x !== w);
+            w.el.classList.add("lost");
+            setTimeout(() => w.el.remove(), 400);
+            FW.lives--;
+            fwUpdate();
+            if (FW.lives <= 0) return fwOver(false);
+          }
+        }
+        FW.raf = requestAnimationFrame(fwLoop);
+      }
+      function fwStop() {
+        FW.on = false;
+        cancelAnimationFrame(FW.raf);
+        FW.raf = null;
+        i6.disabled = true;
+      }
+      function fwOver(won) {
+        fwStop();
+        FW.words.forEach((w) => w.el.remove());
+        FW.words = [];
+        $("fwStart").disabled = false;
+        $("fwStart").textContent = "Hrát znovu";
+        if (won) {
+          fwMsg("🎉 Vyhrál(a) jsi! Sestřelil(a) jsi " + FW.need + " slov.");
+          stepDone(6);
+        } else {
+          fwMsg("💔 Došly životy.<div class='fs-6 fw-normal mt-2'>Nevadí – zkus to znovu, klikni na „Hrát znovu“.</div>");
+        }
+      }
+      i6.addEventListener("input", () => {
+        if (!FW.on) return;
+        const v = i6.value.trim();
+        const w = FW.words.find((x) => x.text === v);
+        if (w) {
+          FW.words = FW.words.filter((x) => x !== w);
+          w.el.classList.remove("prefix");
+          w.el.classList.add("boom");
+          setTimeout(() => w.el.remove(), 300);
+          i6.value = "";
+          FW.hit++;
+          fwUpdate();
+          if (FW.hit >= FW.need) return fwOver(true);
+        }
+        fwMarkPrefix();
+      });
+      $("fwStart").addEventListener("click", () => {
+        fwStop();
+        arena6.innerHTML = "";
+        Object.assign(FW, { words: [], lives: 5, hit: 0, last: 0, spawnIn: 0, on: true });
+        fwUpdate();
+        $("fwStart").disabled = true;
+        i6.disabled = false;
+        i6.value = "";
+        i6.focus();
+        FW.raf = requestAnimationFrame(fwLoop);
+      });
+      stepInit[6] = () => {
+        arena6.innerHTML = "";
+        FW.words = [];
+        FW.hit = 0;
+        FW.lives = 5;
+        fwUpdate();
+        $("fwStart").disabled = false;
+        $("fwStart").textContent = "Start";
+        fwMsg("Připraven(a)? Klikni na <span class='text-success'>Start</span>.");
+      };
+      stepStop[6] = () => {
+        if (FW.on) {
+          fwStop();
+          $("fwStart").disabled = false;
+        }
+      };
+
+      // ---------- 8) oprav chyby ----------
+      const FX = { idx: 0, on: false, lock: false, hintAt: null };
+      const i8 = $("i8");
+      function fixHintUI() {
+        const showing = FX.on && FX.hintAt === FX.idx;
+        $("hintBox8").classList.toggle("d-none", !showing);
+        const b = $("hint8");
+        b.disabled = FX.hintAt !== null || !FX.on;
+        b.textContent =
+          FX.hintAt === null ? "💡 Nápověda (můžeš použít jen 1× za celé cvičení)" : "💡 Nápověda už byla použita";
+      }
+      $("hint8").addEventListener("click", () => {
+        if (!FX.on || FX.hintAt !== null) return;
+        FX.hintAt = FX.idx;
+        fixRender();
+        fixHintUI();
+        i8.focus();
+      });
+      function fixRender() {
+        const it = FIXES[FX.idx];
+        $("t8").textContent = it.target;
+        $("h8").textContent = "Nápověda: " + it.hint;
+        const v = i8.value;
+        let i = 0;
+        while (i < v.length && i < it.target.length && v[i] === it.target[i]) i++;
+        let html;
+        if (v === it.target) html = '<span class="c-ok fw-bold">✔ Shoduje se!</span>';
+        else {
+          const mark = i < v.length ? esc(v[i] === " " ? " " : v[i]) : " ";
+          html = esc(v.slice(0, i)) + '<span class="fix-mark">' + mark + "</span>" + esc(v.slice(i + 1));
+        }
+        $("f8").innerHTML = html;
+        $("n8").textContent = "Úkol " + (FX.idx + 1) + " / " + FIXES.length;
+      }
+      function fixLoad() {
+        FX.lock = false;
+        i8.value = FIXES[FX.idx].start;
+        i8.classList.remove("is-valid");
+        fixRender();
+        fixHintUI();
+        i8.focus();
+        i8.setSelectionRange(i8.value.length, i8.value.length);
+      }
+      i8.addEventListener("input", () => {
+        if (!FX.on || FX.lock) return;
+        fixRender();
+        if (i8.value === FIXES[FX.idx].target) {
+          FX.lock = true;
+          i8.classList.add("is-valid");
+          setTimeout(() => {
+            FX.idx++;
+            if (FX.idx >= FIXES.length) {
+              FX.on = false;
+              fixHintUI();
+              $("t8").innerHTML = '<span class="c-ok">Všechny chyby opravené! 🎉</span>';
+              $("n8").textContent = "Bludišťák děkuje!";
+              i8.value = "";
+              i8.classList.remove("is-valid");
+              stepDone(8);
+            } else fixLoad();
+          }, 650);
+        }
+      });
+      stepInit[8] = () => {
+        FX.idx = 0;
+        FX.on = true;
+        FX.hintAt = null;
+        fixLoad();
+      };
+
+      // ---------- 9) závod ----------
+      const RC = { on: false, left: 60, words: 0, chars: 0, err: 0, best: null, timer: null, word: "", prev: "" };
+      const i9 = $("i9");
+      function raceNext() {
+        let w;
+        do w = RACE_WORDS[randi(0, RACE_WORDS.length - 1)];
+        while (w === RC.word);
+        RC.word = w;
+        RC.prev = "";
+        i9.value = "";
+        renderTarget($("raceWord"), w, "");
+      }
+      i9.addEventListener("input", () => {
+        if (!RC.on) return;
+        const v = i9.value;
+        if (v.length > RC.prev.length && v[v.length - 1] !== RC.word[v.length - 1]) {
+          RC.err++;
+          $("raceErr").textContent = String(RC.err);
+        }
+        RC.prev = v;
+        renderTarget($("raceWord"), RC.word, v);
+        if (v === RC.word) {
+          RC.words++;
+          RC.chars += RC.word.length;
+          $("raceWords").textContent = String(RC.words);
+          raceNext();
+        }
+      });
+      function raceEnd() {
+        RC.on = false;
+        clearInterval(RC.timer);
+        RC.timer = null;
+        i9.disabled = true;
+        RC.best = RC.best === null ? RC.words : Math.max(RC.best, RC.words);
+        $("raceBest").textContent = String(RC.best);
+        $("raceWord").textContent = "Konec! ⏱️";
+        const rating =
+          RC.words >= 20 ? "Jsi rychlík! 🏆" : RC.words >= 12 ? "Výborně! 🌟" : RC.words >= 6 ? "Dobrá práce! 👍" : "Dobrý začátek – trénuj dál!";
+        $("raceEnd").className = "fw-semibold text-success fs-5";
+        $("raceEnd").textContent =
+          "Napsal(a) jsi " + RC.words + " slov (" + RC.chars + " písmen za minutu), chyb: " + RC.err + ". " + rating;
+        $("raceStart").disabled = false;
+        $("raceStart").textContent = "Hrát znovu";
+        $("finishBox").classList.remove("d-none");
+        stepDone(9);
+      }
+      $("raceStart").addEventListener("click", () => {
+        clearInterval(RC.timer);
+        Object.assign(RC, { on: true, left: 60, words: 0, chars: 0, err: 0, word: "" });
+        $("raceTime").textContent = "60";
+        $("raceWords").textContent = "0";
+        $("raceErr").textContent = "0";
+        $("raceEnd").textContent = "";
+        $("raceStart").disabled = true;
+        i9.disabled = false;
+        raceNext();
+        i9.focus();
+        RC.timer = setInterval(() => {
+          RC.left--;
+          $("raceTime").textContent = String(RC.left);
+          if (RC.left <= 0) raceEnd();
+        }, 1000);
+      });
+      stepStop[9] = () => {
+        if (!RC.on) return;
+        RC.on = false;
+        clearInterval(RC.timer);
+        RC.timer = null;
+        i9.disabled = true;
+        $("raceStart").disabled = false;
+        $("raceWord").textContent = "Připraven(a)?";
+      };
+
+      // ---------- globální klávesy ----------
+      document.addEventListener("keydown", (e) => {
+        if (e.getModifierState) $("capsWarn").classList.toggle("d-none", !e.getModifierState("CapsLock"));
+        const kb = KB[current];
+        const id = keyIdFromEvent(e);
+        if (current === 1 || current === 2) {
+          if (current === 2 && id && e.key.length !== 1) kb.flash(id, "press");
+          drillKey(current, e);
+          return;
+        }
+        if (kb && id) kb.flash(id, "press");
+      });
+
+      // ---------- start / obnovení postupu ----------
+      (function resume() {
+        updateStars();
+        setStep(InfProgress.nextStep(PROGRESS_ID, TOTAL));
+        if (InfProgress.isFullyDone(PROGRESS_ID, TOTAL)) $("finishBox").classList.remove("d-none");
+      })();
+    </script>
+  </body>
+</html>
